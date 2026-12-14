@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { createRedirectStore, handleRedirectRequest } from './lib/cms-redirects.cjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(__dirname)
@@ -131,11 +132,33 @@ const handleContact = async (req, res) => {
   }
 }
 
-const server = http.createServer((req, res) => {
+const redirectStore = createRedirectStore()
+
+const server = http.createServer(async (req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0])
   if (urlPath === "/api/contact") {
     handleContact(req, res)
     return
+  }
+
+  if (req.method === "GET" || req.method === "HEAD") {
+    try {
+      const host = req.headers.host || `127.0.0.1:${port}`
+      const redirect = await handleRedirectRequest(
+        new Request(`http://${host}${req.url || "/"}`, { method: req.method }),
+        redirectStore,
+      )
+      if (redirect && (redirect.status === 301 || redirect.status === 302)) {
+        res.writeHead(redirect.status, {
+          "Cache-Control": redirect.headers.get("cache-control") || "no-store",
+          Location: redirect.headers.get("location") || "/",
+        })
+        res.end()
+        return
+      }
+    } catch {
+      // CMS unavailable: serve the page anyway.
+    }
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") {

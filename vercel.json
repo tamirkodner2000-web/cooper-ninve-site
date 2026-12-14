@@ -1,4 +1,8 @@
 {
+  "proxy": {
+    "entrypoint": "proxy.ts",
+    "matcher": ["/((?!api/|assets/|media-press/).*)"]
+  },
   "routes": [
     {
       "src": "/en/israel-market-partner/?",
