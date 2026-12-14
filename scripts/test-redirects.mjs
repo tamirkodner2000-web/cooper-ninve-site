@@ -1,5 +1,5 @@
 import http from 'node:http'
-import { createRedirectStore, handleRedirectRequest, lookupRedirect, indexRedirectRules } from '../lib/cms-redirects.mjs'
+import { createRedirectStore, handleRedirectRequest, lookupRedirect, indexRedirectRules } from '../lib/cms-redirects.cjs'
 
 const failures = []
 const check = (name, ok, detail = '') => {
@@ -107,7 +107,7 @@ const startApp = async (redirectStore) => {
   const server = http.createServer(async (req, res) => {
     const request = new Request(`http://${req.headers.host}${req.url}`, { method: req.method })
     const redirect = await handleRedirectRequest(request, redirectStore)
-    if (redirect) {
+    if (redirect && (redirect.status === 301 || redirect.status === 302)) {
       res.writeHead(redirect.status, {
         Location: redirect.headers.get('location') || '',
       })
@@ -210,7 +210,10 @@ const staleStore = createRedirectStore({
 })
 clock = 5_000
 const warm = await handleRedirectRequest(new Request(`${origin}/about-us`), staleStore)
-check('existing page is not a redirect after a successful cms read', warm == null)
+check(
+  'existing page is not a redirect after a successful cms read',
+  warm?.status !== 301 && warm?.status !== 302 && warm?.headers.get('x-middleware-next') === '1',
+)
 clock += 60_000
 const stillWarm = await handleRedirectRequest(
   new Request(`${origin}/services/professional-liability`),

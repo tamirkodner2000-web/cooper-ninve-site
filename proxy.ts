@@ -1,4 +1,4 @@
-import { createRedirectStore, handleRedirectRequest } from './lib/cms-redirects.mjs'
+import { createRedirectStore, handleRedirectRequest } from './lib/cms-redirects.cjs'
 
 const store = createRedirectStore()
 

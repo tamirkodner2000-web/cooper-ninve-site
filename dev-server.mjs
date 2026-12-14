@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { createRedirectStore, handleRedirectRequest } from './lib/cms-redirects.mjs'
+import { createRedirectStore, handleRedirectRequest } from './lib/cms-redirects.cjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(__dirname)
@@ -148,7 +148,7 @@ const server = http.createServer(async (req, res) => {
         new Request(`http://${host}${req.url || "/"}`, { method: req.method }),
         redirectStore,
       )
-      if (redirect) {
+      if (redirect && (redirect.status === 301 || redirect.status === 302)) {
         res.writeHead(redirect.status, {
           "Cache-Control": redirect.headers.get("cache-control") || "no-store",
           Location: redirect.headers.get("location") || "/",
